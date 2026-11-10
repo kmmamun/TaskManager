@@ -136,6 +136,40 @@ async function addItem(action,inp){const v=$(inp).value.trim();if(!v)return;if(a
 async function delC(id){if(confirm('Delete this category?')&&await act('deleteCategory',{id}))cl()}
 async function delM(id){if(confirm('Delete this member?')&&await act('deleteTeamMember',{id}))cl()}
 
+
+/* ---------- work report ---------- */
+function repOpen(){
+  opts('rA',S.teams.map(m=>m.name),'All Managers');opts('rC',S.cats.map(c=>c.name),'All Categories');opts('rS',STATUS,'All Status');
+  if(!$('mRep').dataset.init){$('mRep').dataset.init=1;repPreset('month')}else repGen();$('mRep').classList.add('show');
+}
+function repPreset(p){
+  const n=new Date(),y=n.getFullYear(),m=n.getMonth(),d=x=>iso(x.getFullYear(),x.getMonth(),x.getDate());let a='',b='';
+  if(p=='month'){a=d(new Date(y,m,1));b=d(new Date(y,m+1,0))}else if(p=='last'){a=d(new Date(y,m-1,1));b=d(new Date(y,m,0))}else if(p=='week'){a=d(new Date(y,m,n.getDate()-6));b=d(n)}
+  $('rF').value=a;$('rT').value=b;repGen();
+}
+function repList(){
+  const v=i=>$(i).value,k=v('rB'),a=v('rF'),b=v('rT');
+  return S.tasks.filter(t=>(!v('rA')||t.assignedTo==v('rA'))&&(!v('rC')||t.category==v('rC'))&&(!v('rS')||t.status==v('rS'))&&(!(a||b)||(t[k]&&(!a||t[k]>=a)&&(!b||t[k]<=b)))).sort((x,y)=>(x[k]||'9').localeCompare(y[k]||'9'));
+}
+function repGen(){
+  const L=repList(),n=L.length,c=s=>L.filter(t=>t.status==s).length,dn=c('Done'),ov=L.filter(t=>(warn(t)||{}).c=='over').length,v=i=>$(i).value,t0=new Date();
+  const grp=key=>{const m={};L.forEach(t=>{const g=t[key]||'—';(m[g]=m[g]||[]).push(t)});return Object.entries(m).sort((a,b)=>b[1].length-a[1].length).map(([g,T])=>{const d=T.filter(t=>t.status=='Done').length;return `<tr><td>${esc(g)}</td><td>${T.length}</td><td>${d}</td><td>${T.length-d}</td><td>${Math.round(d/T.length*100)}%</td></tr>`}).join('')};
+  const th='<tr><th>Name</th><th>Total</th><th>Done</th><th>Open</th><th>Completion</th></tr>',per=v('rF')||v('rT')?`${v('rF')?fmt(v('rF')):'Start'} – ${v('rT')?fmt(v('rT')):'Today'}`:'All time',flt=[v('rA'),v('rC'),v('rS')].filter(Boolean).join(' · ');
+  $('repOut').innerHTML=`<div class="rp"><div class="rh"><img src="${document.querySelector('.logo').src}" alt=""><div><h1>Work Report</h1><div class="meta">Generated: ${fmt(iso(t0.getFullYear(),t0.getMonth(),t0.getDate()))}</div></div></div>
+  <div class="meta"><b>Period:</b> ${per} (by ${v('rB')=='date'?'created date':'deadline'})${flt?`<br><b>Filter:</b> ${esc(flt)}`:''}</div>
+  <div class="sum"><div><b>${n}</b><small>Total</small></div><div><b style="color:#15803d">${dn}</b><small>Completed</small></div><div><b style="color:#b45309">${c('In Progress')}</b><small>In Progress</small></div><div><b style="color:#b91c1c">${c('Pending')}</b><small>Pending</small></div><div><b style="color:#dc2626">${ov}</b><small>Overdue</small></div><div><b>${n?Math.round(dn/n*100):0}%</b><small>Completion</small></div></div>
+  ${n?`<h4>By Category</h4><div class="wide"><table>${th}${grp('category')}</table></div><h4>By Manager</h4><div class="wide"><table>${th}${grp('assignedTo')}</table></div>
+  <h4>Task Details</h4><div class="wide"><table><tr><th>#</th><th>Task</th><th>Category</th><th>Manager</th><th>Given By</th><th>Date</th><th>Deadline</th><th>Status</th></tr>
+  ${L.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.taskName)}</td><td>${esc(t.category)}</td><td>${esc(t.assignedTo)}</td><td>${esc(t.givenBy||'-')}</td><td>${fmt(t.date)}</td><td>${fmt(t.deadline)}</td><td class="st-${t.status.replace(/ /g,'-')}">${esc(t.status)}</td></tr>`).join('')}</table></div>`:'<p style="padding:20px;text-align:center;color:#888">No tasks found for this selection.</p>'}</div>`;
+}
+function repCsv(){
+  const L=repList(),q=x=>`"${String(x??'').replace(/"/g,'""')}"`,t0=new Date();
+  const rows=[['SL','Task Name','Category','Month','Assigned To','Given By','Date','Deadline','Status'],...L.map((t,i)=>[i+1,t.taskName,t.category,t.month,t.assignedTo,t.givenBy,t.date,t.deadline,t.status])];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download=`work-report-${iso(t0.getFullYear(),t0.getMonth(),t0.getDate())}.csv`;a.click();
+}
+['rF','rT','rB','rA','rC','rS'].forEach(i=>$(i).onchange=repGen);
+
 /* ui */
 function closeM(id){$(id).classList.remove('show')}
 function side(o){$('side').classList.toggle('open',!!o);$('scrim').classList.toggle('show',!!o)}

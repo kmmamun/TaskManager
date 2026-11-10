@@ -17,6 +17,7 @@
   <button class="nav" onclick="go('tasksCard')"><i>◎</i>Tasks</button>
   <button class="nav" onclick="go('calCard')"><i>📅</i>Calendar</button>
   <div class="tl">Tools</div>
+  <button class="nav" onclick="repOpen();side(0)"><i>📄</i>Report</button>
   <button class="nav" onclick="openCats();side(0)"><i>🏷</i>Categories</button>
   <button class="nav" onclick="openTeam();side(0)"><i>👥</i>Team</button>
   <button class="nav" id="installBtn" style="display:none" onclick="installApp()"><i>📲</i>Install App</button>
@@ -89,6 +90,16 @@
 <div class="ov" id="mKey"><div class="modal"><h2>🔒 Passcode</h2>
   <div class="fg"><input type="password" id="keyIn" placeholder="Enter passcode"></div>
   <div class="acts"><button class="btn" onclick="saveKey()">Unlock</button></div></div></div>
+<div class="ov" id="mRep"><div class="modal rep">
+  <div class="rep-ctl">
+  <div class="rep-top"><h2>📄 Work Report</h2><button class="btn ghost sm" onclick="repCsv()">⬇ Excel/CSV</button><button class="btn sm" onclick="window.print()">🖨 Print / Save PDF</button><button class="btn ghost sm" onclick="closeM('mRep')">✕</button></div>
+  <div class="rep-top"><button class="pre" onclick="repPreset('month')">This month</button><button class="pre" onclick="repPreset('last')">Last month</button><button class="pre" onclick="repPreset('week')">Last 7 days</button><button class="pre" onclick="repPreset('all')">All time</button></div>
+  <div class="rg">
+    <div><label>From</label><input type="date" id="rF"></div><div><label>To</label><input type="date" id="rT"></div>
+    <div><label>Date based on</label><select id="rB"><option value="date">Task created date</option><option value="deadline">Deadline</option></select></div>
+    <div><label>Manager</label><select id="rA"></select></div><div><label>Category</label><select id="rC"></select></div><div><label>Status</label><select id="rS"></select></div>
+  </div></div>
+  <div id="repOut"></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="config.js"></script><script src="app.js"></script>
 </body></html>

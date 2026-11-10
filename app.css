@@ -85,3 +85,18 @@ body.dark .prof img.logo{background:#fff;border-radius:10px;padding:6px 8px;box-
 .flt .btn{height:100%;padding:8px 10px;font-size:12px}
 @media(min-width:761px){.side{margin:18px 0 18px 18px;top:18px;height:calc(100vh - 36px);border-radius:18px}}
 @media(max-width:760px){.top .search{flex-basis:100%;margin:6px 0 0;order:9}.rc>.card:last-child{min-height:0}#upc{position:static;overflow:visible}}
+
+/* work report */
+.modal.rep{max-width:980px}.rep-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.rep-top h2{margin:0 auto 0 0}
+.pre{border:1px solid var(--bd);background:none;border-radius:16px;padding:5px 12px;font-size:12px}.pre:hover{background:var(--pul);color:var(--pu)}
+.rg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rg label{display:block;font-size:11px;color:var(--mu);font-weight:600;margin-bottom:3px}.rg select,.rg input{padding:8px 10px;font-size:12px}
+#repOut{background:#fff;color:#222;border:1px solid var(--bd);border-radius:10px;padding:22px;margin-top:14px}
+.rp .rh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.rp .rh img{height:34px}.rp h1{font-size:20px;text-align:right}.rp .meta{color:#666;font-size:12px;line-height:1.6;text-align:left}.rp .rh .meta{text-align:right}
+.rp .sum{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0}.rp .sum div{border:1px solid #e5e7eb;border-radius:8px;padding:8px;text-align:center}.rp .sum b{display:block;font-size:20px}.rp .sum small{font-size:10px;color:#666}
+.rp h4{margin:16px 0 6px;font-size:13px}.wide{overflow-x:auto}.rp table{width:100%;border-collapse:collapse;font-size:12px}
+.rp th{background:#f3f2ff;text-align:left;padding:7px;border:1px solid #e5e7eb;white-space:nowrap}.rp td{padding:6px 7px;border:1px solid #e5e7eb;vertical-align:top}.rp tr{break-inside:avoid}
+.st-Done{color:#15803d;font-weight:600}.st-Pending{color:#b91c1c;font-weight:600}.st-In-Progress{color:#b45309;font-weight:600}
+@media(max-width:760px){.rg{grid-template-columns:1fr 1fr}.rp .sum{grid-template-columns:repeat(3,1fr)}#repOut{padding:14px}}
+@media print{@page{margin:12mm}body>*:not(#mRep){display:none!important}body{background:#fff}
+ #mRep{position:static!important;display:block!important;background:none!important;padding:0!important}#mRep .modal{max-height:none!important;max-width:none!important;padding:0!important;overflow:visible!important;box-shadow:none}
+ .rep-ctl{display:none!important}#repOut{border:0;padding:0;margin:0}.wide{overflow:visible}.rp th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
