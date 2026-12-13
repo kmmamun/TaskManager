@@ -7,15 +7,29 @@ const ini=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('')
 const av=n=>`<i class="av" style="background:${AV[[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0)%6]}">${esc(ini(n))}</i>`;
 const fmt=s=>{if(!s)return '-';const[p,q,r]=s.split('-');return `${MN[q-1].slice(0,3)} ${r}, ${p}`};
 
-async function api(action,p={}){
+let pending=0,Q=Promise.resolve(),failed=false;
+/* "Saving…" indicator (added from JS so no HTML/CSS change is needed) */
+(()=>{const st=document.createElement('style');st.textContent='.sync{font-size:12px;color:var(--pu);font-weight:600;white-space:nowrap}.sync:empty{display:none}';document.head.appendChild(st);
+const s=document.createElement('span');s.id='sync';s.className='sync';const d=document.getElementById('dpill');d.parentNode.insertBefore(s,d)})();
+async function call(action,p={}){
   const r=await fetch(CONFIG.API_URL,{method:'POST',body:JSON.stringify({action,key:localStorage.tmKey||'',...p})}).then(r=>r.json());
   if(r.error==='unauthorized'){$('mKey').classList.add('show');throw new Error('Passcode required')}
-  if(r.error)throw new Error(r.error);
-  S={tasks:r.tasks,teams:r.teams,cats:r.cats,givenBy:r.givenBy};localStorage.tmData=JSON.stringify(S);fill();render();return r;
+  if(r.error)throw new Error(r.error);return r;
 }
+function apply(r){S={tasks:r.tasks,teams:r.teams,cats:r.cats,givenBy:r.givenBy};localStorage.tmData=JSON.stringify(S);fill();render()}
 function saveKey(){localStorage.tmKey=$('keyIn').value;closeM('mKey');load()}
-async function load(manual){if(manual)toast('Refreshing...');try{await api('bootstrap');if(manual)toast('Updated ✅')}catch(e){toast(navigator.onLine?e.message:'Offline — showing saved data',1)}}
-async function act(action,p,msg){try{await api(action,p);if(msg)toast(msg);return true}catch(e){toast(e.message,1);return false}}
+async function load(manual){
+  if(manual)toast('Refreshing...');
+  try{const r=await call('bootstrap');if(!pending){apply(r);if(manual)toast('Updated ✅')}}catch(e){toast(navigator.onLine?e.message:'Offline — showing saved data',1)}
+}
+/* optimistic save: UI updates instantly, the Sheet write runs in the background, one at a time and in order */
+function syncUI(){$('sync').textContent=pending?`⏳ Saving ${pending}…`:''}
+function queue(action,p){
+  pending++;syncUI();localStorage.tmData=JSON.stringify(S);
+  Q=Q.then(()=>call(action,p)).then(()=>{pending--},e=>{pending--;failed=true;toast('Save failed: '+(navigator.onLine?e.message:'no internet'),1)})
+    .then(()=>{syncUI();if(!pending){const f=failed;failed=false;load(0);if(f)toast('Data re-synced from Sheet',1)}});
+}
+window.addEventListener('beforeunload',e=>{if(pending){e.preventDefault();e.returnValue=''}});
 
 /* deadline warning */
 function warn(t){
@@ -119,22 +133,25 @@ function openTask(id){
   $('fName').value=t.taskName||'';$('fCat').value=t.category||selCat||S.cats[0]?.name||'';$('fMgr').value=t.assignedTo||S.teams[0].name;
   $('fDue').value=t.deadline||'';$('fSt').value=t.status||'Pending';givOpts(t.givenBy);$('mTask').classList.add('show');
 }
-async function saveTask(){
+function saveTask(){
   const name=$('fName').value.trim();if(!name)return toast('Task name is required.',1);
-  const givenBy=($('fGiv').value=='__new'?$('fGivNew').value:$('fGiv').value).trim();
-  const task={taskId:editing?.taskId,taskName:name,category:$('fCat').value,assignedTo:$('fMgr').value,deadline:$('fDue').value,status:$('fSt').value,givenBy};
-  $('saveBtn').disabled=true;if(await act(editing?'updateTask':'addTask',{task},editing?'Updated ✅':'Added ✅'))closeM('mTask');$('saveBtn').disabled=false;
+  const givenBy=($('fGiv').value=='__new'?$('fGivNew').value:$('fGiv').value).trim(),now=new Date();
+  const f={taskName:name,category:$('fCat').value,assignedTo:$('fMgr').value,deadline:$('fDue').value,status:$('fSt').value,givenBy},upd=!!editing;
+  if(upd){Object.assign(editing,f);queue('updateTask',{task:{...editing}})}
+  else{const task={taskId:'TASK-'+Date.now().toString(36)+Math.floor(Math.random()*36).toString(36),...f,date:iso(now.getFullYear(),now.getMonth(),now.getDate()),month:MN[now.getMonth()],description:''};S.tasks.push(task);queue('addTask',{task})}
+  if(givenBy&&!S.givenBy.includes(givenBy))S.givenBy.push(givenBy);
+  closeM('mTask');fill();render();toast(upd?'Updated ✅':'Saved ✅');
 }
-function toggle(id){const t=S.tasks.find(x=>x.taskId==id),st=t.status=='Done'?'Pending':'Done';t.status=st;render();act('updateStatus',{taskId:id,status:st},st=='Done'?'Marked done ✅':'Reopened')}
-async function delTask(){if(confirm(`Delete "${editing.taskName}"?`)&&await act('deleteTask',{taskId:editing.taskId},'Deleted.'))closeM('mTask')}
+function toggle(id){const t=S.tasks.find(x=>x.taskId==id),st=t.status=='Done'?'Pending':'Done';t.status=st;render();queue('updateStatus',{taskId:id,status:st});toast(st=='Done'?'Marked done ✅':'Reopened')}
+function delTask(){if(!confirm(`Delete "${editing.taskName}"?`))return;const id=editing.taskId;S.tasks=S.tasks.filter(x=>x.taskId!=id);queue('deleteTask',{taskId:id});closeM('mTask');render();toast('Deleted.')}
 
 /* categories / team */
 function listHtml(a,fn){return a.map(x=>`<div class="li"><span>${esc(x.name)}</span><button class="ico" style="width:28px;height:28px;font-size:12px" onclick="${fn}('${x.id}')">🗑️</button></div>`).join('')||'<div class="li">Empty</div>'}
 function cl(){$('catList').innerHTML=listHtml(S.cats,'delC');$('teamList').innerHTML=listHtml(S.teams,'delM')}
 function openCats(){cl();$('mCats').classList.add('show')}function openTeam(){cl();$('mTeam').classList.add('show')}
-async function addItem(action,inp){const v=$(inp).value.trim();if(!v)return;if(await act(action,{name:v},'Added.')){$(inp).value='';cl()}}
-async function delC(id){if(confirm('Delete this category?')&&await act('deleteCategory',{id}))cl()}
-async function delM(id){if(confirm('Delete this member?')&&await act('deleteTeamMember',{id}))cl()}
+function addItem(action,inp){const v=$(inp).value.trim();if(!v)return;const cat=action=='addCategory',id=(cat?'CAT-':'MEM-')+Date.now().toString(36);(cat?S.cats:S.teams).push({id,name:v});queue(action,{name:v,id});$(inp).value='';fill();cl();render()}
+function delC(id){if(!confirm('Delete this category?'))return;S.cats=S.cats.filter(c=>c.id!=id);queue('deleteCategory',{id});fill();cl();render()}
+function delM(id){if(!confirm('Delete this member?'))return;S.teams=S.teams.filter(m=>m.id!=id);queue('deleteTeamMember',{id});fill();cl();render()}
 
 
 /* ---------- work report ---------- */
