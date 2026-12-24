@@ -55,8 +55,8 @@ function dlMatch(t,m){
   const[y,mo,d]=t.deadline.split('-'),n=new Date(),days=Math.round((new Date(y,mo-1,d)-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);return m=='today'?days==0:days>=0&&days<=7;
 }
 function tasks(){
-  const v=i=>$(i).value,q=$('q').value.toLowerCase();
-  const f=S.tasks.filter(t=>(!v('fCt')||t.category==v('fCt'))&&(!v('fA')||t.assignedTo==v('fA'))&&(!v('fS')||t.status==v('fS'))&&(!v('fG')||t.givenBy==v('fG'))&&(!v('fM')||t.month==v('fM'))&&dlMatch(t,v('fD'))&&(!selDay||t.deadline==selDay)&&(!warnOnly||warn(t))&&(!q||t.taskName.toLowerCase().includes(q)));
+  const v=i=>$(i).value,q=$('q').value.trim().toLowerCase();
+  const f=S.tasks.filter(t=>(!v('fCt')||t.category==v('fCt'))&&(!v('fA')||t.assignedTo==v('fA'))&&(!v('fS')||t.status==v('fS'))&&(!v('fG')||t.givenBy==v('fG'))&&(!v('fM')||t.month==v('fM'))&&dlMatch(t,v('fD'))&&(!selDay||t.deadline==selDay)&&(!warnOnly||warn(t))&&(!q||[t.taskName,t.taskId,t.category,t.assignedTo,t.givenBy].some(x=>String(x||'').toLowerCase().includes(q))));
   const o=v('fO');
   f.sort(o=='new'?(x,y)=>(y.date||'').localeCompare(x.date||'')||String(y.taskId).localeCompare(String(x.taskId)):o=='az'?(x,y)=>x.taskName.localeCompare(y.taskName):(x,y)=>(x.status=='Done')-(y.status=='Done')||(x.deadline||'9').localeCompare(y.deadline||'9'));
   const sig=JSON.stringify([...document.querySelectorAll('.flt select')].map(e=>e.value).concat([selDay,warnOnly,q]));if(sig!=lastSig){pg=1;lastSig=sig}
@@ -64,7 +64,7 @@ function tasks(){
   $('tcount').textContent=`(${pad(f.length)})`;
   $('chips').innerHTML=(selDay?`<span class="chip" onclick="pickDay('${selDay}')">📅 ${fmt(selDay)} ✕</span>`:'')+(warnOnly?'<span class="chip" onclick="warnOnly=false;render()">⚠️ Due soon ✕</span>':'');
   $('tlist').innerHTML=f.slice(st,st+PAGE).map((t,i)=>{const w=warn(t);return `<div class="tr ${t.status=='Done'?'dn':''}"><span class="no">${pad(st+i+1)}</span>
-   <span class="tt" onclick="openTask('${t.taskId}')">${esc(t.taskName)}${w?`<span class="wn ${w.c}">${w.txt}</span>`:''}<small>${esc(t.category)} · ${esc(t.assignedTo||'-')}${t.deadline?' · '+fmt(t.deadline):''}${t.givenBy?' · by '+esc(t.givenBy):''}</small></span>
+   <span class="tt" onclick="openTask('${t.taskId}')">${esc(t.taskName)}${w?`<span class="wn ${w.c}">${w.txt}</span>`:''}<small>${esc(t.taskId)} · ${esc(t.category)} · ${esc(t.assignedTo||'-')}${t.deadline?' · '+fmt(t.deadline):''}${t.givenBy?' · by '+esc(t.givenBy):''}</small></span>
    <button class="ck ${t.status=='Done'?'on':''}" onclick="toggle('${t.taskId}')">✓</button></div>`}).join('')||'<div class="mu" style="padding:16px;text-align:center">No tasks found.</div>';
   let pb='';if(pages>1){pb=`<button ${pg==1?'disabled':''} onclick="gp(${pg-1})">‹</button>`;for(let i=1;i<=pages;i++)pb+=(i==1||i==pages||Math.abs(i-pg)<=1)?`<button class="${i==pg?'on':''}" onclick="gp(${i})">${i}</button>`:Math.abs(i-pg)==2?'<span>…</span>':'';pb+=`<button ${pg==pages?'disabled':''} onclick="gp(${pg+1})">›</button>`}
   $('pager').innerHTML=(f.length?`<span class="mu pinfo">${st+1}–${Math.min(st+PAGE,f.length)} of ${f.length}</span>`:'')+pb;
