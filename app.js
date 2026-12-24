@@ -7,6 +7,7 @@ const ini=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('')
 const av=n=>`<i class="av" style="background:${AV[[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0)%6]}">${esc(ini(n))}</i>`;
 const fmt=s=>{if(!s)return '-';const[p,q,r]=s.split('-');return `${MN[q-1].slice(0,3)} ${r}, ${p}`};
 
+function newId(p){let id;do id=p+(100000+Math.floor(Math.random()*900000));while([...S.tasks.map(t=>t.taskId),...S.cats.map(c=>c.id),...S.teams.map(m=>m.id)].includes(id));return id}
 let pending=0,Q=Promise.resolve(),failed=false;
 /* "Saving…" indicator (added from JS so no HTML/CSS change is needed) */
 (()=>{const st=document.createElement('style');st.textContent='.sync{font-size:12px;color:var(--pu);font-weight:600;white-space:nowrap}.sync:empty{display:none}';document.head.appendChild(st);
@@ -138,7 +139,7 @@ function saveTask(){
   const givenBy=($('fGiv').value=='__new'?$('fGivNew').value:$('fGiv').value).trim(),now=new Date();
   const f={taskName:name,category:$('fCat').value,assignedTo:$('fMgr').value,deadline:$('fDue').value,status:$('fSt').value,givenBy},upd=!!editing;
   if(upd){Object.assign(editing,f);queue('updateTask',{task:{...editing}})}
-  else{const task={taskId:'TASK-'+Date.now().toString(36)+Math.floor(Math.random()*36).toString(36),...f,date:iso(now.getFullYear(),now.getMonth(),now.getDate()),month:MN[now.getMonth()],description:''};S.tasks.push(task);queue('addTask',{task})}
+  else{const task={taskId:newId('TASK-'),...f,date:iso(now.getFullYear(),now.getMonth(),now.getDate()),month:MN[now.getMonth()],description:''};S.tasks.push(task);queue('addTask',{task})}
   if(givenBy&&!S.givenBy.includes(givenBy))S.givenBy.push(givenBy);
   closeM('mTask');fill();render();toast(upd?'Updated ✅':'Saved ✅');
 }
@@ -149,7 +150,7 @@ function delTask(){if(!confirm(`Delete "${editing.taskName}"?`))return;const id=
 function listHtml(a,fn){return a.map(x=>`<div class="li"><span>${esc(x.name)}</span><button class="ico" style="width:28px;height:28px;font-size:12px" onclick="${fn}('${x.id}')">🗑️</button></div>`).join('')||'<div class="li">Empty</div>'}
 function cl(){$('catList').innerHTML=listHtml(S.cats,'delC');$('teamList').innerHTML=listHtml(S.teams,'delM')}
 function openCats(){cl();$('mCats').classList.add('show')}function openTeam(){cl();$('mTeam').classList.add('show')}
-function addItem(action,inp){const v=$(inp).value.trim();if(!v)return;const cat=action=='addCategory',id=(cat?'CAT-':'MEM-')+Date.now().toString(36);(cat?S.cats:S.teams).push({id,name:v});queue(action,{name:v,id});$(inp).value='';fill();cl();render()}
+function addItem(action,inp){const v=$(inp).value.trim();if(!v)return;const cat=action=='addCategory',id=newId(cat?'CAT-':'MEM-');(cat?S.cats:S.teams).push({id,name:v});queue(action,{name:v,id});$(inp).value='';fill();cl();render()}
 function delC(id){if(!confirm('Delete this category?'))return;S.cats=S.cats.filter(c=>c.id!=id);queue('deleteCategory',{id});fill();cl();render()}
 function delM(id){if(!confirm('Delete this member?'))return;S.teams=S.teams.filter(m=>m.id!=id);queue('deleteTeamMember',{id});fill();cl();render()}
 
