@@ -112,9 +112,17 @@ function donut(){
   <text x="75" y="75" text-anchor="middle" font-size="24" font-weight="600" fill="var(--tx)">${p}%</text><text x="75" y="93" text-anchor="middle" font-size="10" fill="var(--mu)">Member Working</text></svg>
   <div class="mu" style="text-align:center;margin-top:8px;font-size:12px">${busy} of ${n} members have open tasks <a href="#" onclick="openTeam();return false" style="color:var(--pu)">⚙</a></div>`;
 }
+let upSt='';
+(()=>{const st=document.createElement('style');st.textContent='.uph{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}.uph h3{margin:0 auto 0 0}.upb{border:1.5px solid #4fd08c;background:none;color:#15803d;border-radius:14px;padding:3px 10px;font-size:11px;font-weight:600;cursor:pointer}.upb.on{background:#4fd08c;color:#fff}#upc{top:62px!important}@media(max-width:760px){#upc{top:auto!important}}';document.head.appendChild(st);
+const h3=$('upc').previousElementSibling,w=document.createElement('div');w.className='uph';h3.parentNode.insertBefore(w,h3);w.appendChild(h3);
+w.insertAdjacentHTML('beforeend','<button class="upb" id="upI" onclick="upPick(\'In Progress\')"></button><button class="upb" id="upP" onclick="upPick(\'Pending\')"></button>')})();
+function upPick(s){upSt=upSt==s?'':s;upcoming()}
 function upcoming(){
-  const u=S.tasks.filter(t=>t.status!='Done'&&t.deadline).sort((a,b)=>a.deadline.localeCompare(b.deadline)).slice(0,15);
-  $('upc').innerHTML=u.map(t=>{const w=warn(t);return `<div class="up ${w?w.c:''}" onclick="openTask('${t.taskId}')"><b>${esc(t.taskName)}</b><small>${esc(t.category)} · ${esc(t.assignedTo||'-')}<br>${fmt(t.deadline)} ${w?`<span class="wn ${w.c}">${w.txt}</span>`:''}</small></div>`}).join('')||'<div class="mu">No upcoming deadlines.</div>';
+  const open=S.tasks.filter(t=>t.status!='Done'),n=s=>open.filter(t=>t.status==s).length;
+  $('upI').textContent=`In Progress ${n('In Progress')}`;$('upP').textContent=`Pending ${n('Pending')}`;
+  $('upI').classList.toggle('on',upSt=='In Progress');$('upP').classList.toggle('on',upSt=='Pending');
+  const u=open.filter(t=>upSt?t.status==upSt:t.deadline).sort((a,b)=>(a.deadline||'9').localeCompare(b.deadline||'9')).slice(0,15);
+  $('upc').innerHTML=u.map(t=>{const w=warn(t);return `<div class="up ${w?w.c:''}" onclick="openTask('${t.taskId}')"><b>${esc(t.taskName)}</b><small>${esc(t.category)} · ${esc(t.assignedTo||'-')}<br>${fmt(t.deadline)} ${w?`<span class="wn ${w.c}">${w.txt}</span>`:''}</small></div>`}).join('')||'<div class="mu">No tasks.</div>';
 }
 function pickDay(k){selDay=selDay==k?'':k;render()}
 function mv(n){cm=new Date(cm.getFullYear(),cm.getMonth()+n,1);calendar()}
