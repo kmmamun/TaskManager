@@ -113,7 +113,7 @@ function donut(){
   <div class="mu" style="text-align:center;margin-top:8px;font-size:12px">${busy} of ${n} members have open tasks <a href="#" onclick="openTeam();return false" style="color:var(--pu)">⚙</a></div>`;
 }
 let upSt='';
-(()=>{const st=document.createElement('style');st.textContent='.uph{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}.uph h3{margin:0 auto 0 0}.upb{border:1.5px solid #4fd08c;background:none;color:#15803d;border-radius:14px;padding:3px 10px;font-size:11px;font-weight:600;cursor:pointer}.upb.on{background:#4fd08c;color:#fff}#upc{top:62px!important}@media(max-width:760px){#upc{top:auto!important}}';document.head.appendChild(st);
+(()=>{const st=document.createElement('style');st.textContent='.uph{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}.uph h3{margin:0 auto 0 0}.upb{border:1.5px solid;background:none;border-radius:14px;padding:3px 10px;font-size:11px;font-weight:600;cursor:pointer}#upI{border-color:#5cc3bb;color:#2a9d94}#upP{border-color:#f4948a;color:#e0675b}#upI.on{background:linear-gradient(135deg,#5cc3bb,#8ed8d2);border-color:#5cc3bb;color:#fff}#upP.on{background:linear-gradient(135deg,#f4948a,#f7b4ac);border-color:#f4948a;color:#fff}#upc{top:62px!important}@media(max-width:760px){#upc{top:auto!important}}';document.head.appendChild(st);
 const h3=$('upc').previousElementSibling,w=document.createElement('div');w.className='uph';h3.parentNode.insertBefore(w,h3);w.appendChild(h3);
 w.insertAdjacentHTML('beforeend','<button class="upb" id="upI" onclick="upPick(\'In Progress\')"></button><button class="upb" id="upP" onclick="upPick(\'Pending\')"></button>')})();
 function upPick(s){upSt=upSt==s?'':s;upcoming()}
