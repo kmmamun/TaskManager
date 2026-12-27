@@ -8,6 +8,17 @@ const av=n=>`<i class="av" style="background:${AV[[...String(n)].reduce((a,c)=>a
 const fmt=s=>{if(!s)return '-';const[p,q,r]=s.split('-');return `${MN[q-1].slice(0,3)} ${r}, ${p}`};
 
 function newId(p){let id;do id=p+(100000+Math.floor(Math.random()*900000));while([...S.tasks.map(t=>t.taskId),...S.cats.map(c=>c.id),...S.teams.map(m=>m.id)].includes(id));return id}
+const PAL=['#7b6ef6','#f05a28','#10b981','#3b82f6','#ec4899','#f59e0b','#14b8a6','#8b5cf6','#ef4444','#64748b'];let CM={},cmSig='';
+function uc(n){
+  const names=[...new Set([...S.teams.map(m=>m.name),...S.tasks.map(t=>t.assignedTo)].filter(Boolean))].sort(),sig=names.join('|');
+  if(sig!=cmSig){cmSig=sig;CM={};const used=new Set();names.forEach(x=>{let h=[...x].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%PAL.length;while(used.has(h)&&used.size<PAL.length)h=(h+1)%PAL.length;used.add(h);CM[x]=PAL[h]})}
+  return CM[n]||'#94a3b8';
+}
+const uav=n=>`<i class="uav" style="background:${uc(n)}" title="${esc(n)}">${esc(ini(n))}</i>`;
+const unm=n=>`<b style="color:${uc(n)}">${esc(n||'-')}</b>`;
+function mgrPick(n){$('fA').value=$('fA').value==n?'':n;render()}
+(()=>{const st=document.createElement('style');st.textContent='.uav{display:inline-block;width:26px;height:26px;border-radius:50%;color:#fff;font:700 10px/26px system-ui;text-align:center;font-style:normal;flex-shrink:0}.tr{border-left:3px solid transparent;padding-left:10px}.tg{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:14px;padding:3px 10px 3px 7px;font-size:11px;margin:0 6px 8px 0;cursor:pointer}.tg i{width:9px;height:9px;border-radius:50%}.tg.on{background:var(--pul);border-color:var(--pu)}';document.head.appendChild(st);
+const l=document.createElement('div');l.id='tleg';$('chips').parentNode.insertBefore(l,$('chips'))})();
 let pending=0,Q=Promise.resolve(),failed=false;
 /* "Saving…" indicator (added from JS so no HTML/CSS change is needed) */
 (()=>{const st=document.createElement('style');st.textContent='.sync{font-size:12px;color:var(--pu);font-weight:600;white-space:nowrap}.sync:empty{display:none}';document.head.appendChild(st);
@@ -62,10 +73,10 @@ function tasks(){
   f.sort(o=='new'?(x,y)=>(y.date||'').localeCompare(x.date||'')||String(y.taskId).localeCompare(String(x.taskId)):o=='az'?(x,y)=>x.taskName.localeCompare(y.taskName):(x,y)=>(x.status=='Done')-(y.status=='Done')||(x.deadline||'9').localeCompare(y.deadline||'9'));
   const sig=JSON.stringify([...document.querySelectorAll('.flt select')].map(e=>e.value).concat([selDay,warnOnly,q]));if(sig!=lastSig){pg=1;lastSig=sig}
   const pages=Math.max(1,Math.ceil(f.length/PAGE));pg=Math.min(pg,pages);const st=(pg-1)*PAGE;
-  $('tcount').textContent=`(${pad(f.length)})`;
+  $('tcount').textContent=`(${pad(f.length)})`;$('tleg').innerHTML=S.teams.map(m=>`<span class="tg ${v('fA')==m.name?'on':''}" data-n="${esc(m.name)}" onclick="mgrPick(this.dataset.n)"><i style="background:${uc(m.name)}"></i>${esc(m.name)}</span>`).join('');
   $('chips').innerHTML=(selDay?`<span class="chip" onclick="pickDay('${selDay}')">📅 ${fmt(selDay)} ✕</span>`:'')+(warnOnly?'<span class="chip" onclick="warnOnly=false;render()">⚠️ Due soon ✕</span>':'');
-  $('tlist').innerHTML=f.slice(st,st+PAGE).map((t,i)=>{const w=warn(t);return `<div class="tr ${t.status=='Done'?'dn':''}"><span class="no">${pad(st+i+1)}</span>
-   <span class="tt" onclick="openTask('${t.taskId}')">${esc(t.taskName)}${w?`<span class="wn ${w.c}">${w.txt}</span>`:''}<small>${esc(t.taskId)} · ${esc(t.category)} · ${esc(t.assignedTo||'-')}${t.deadline?' · '+fmt(t.deadline):''}${t.givenBy?' · by '+esc(t.givenBy):''}</small></span>
+  $('tlist').innerHTML=f.slice(st,st+PAGE).map((t,i)=>{const w=warn(t);return `<div class="tr ${t.status=='Done'?'dn':''}" style="border-left-color:${uc(t.assignedTo)}"><span class="no">${pad(st+i+1)}</span>${uav(t.assignedTo)}
+   <span class="tt" onclick="openTask('${t.taskId}')">${esc(t.taskName)}${w?`<span class="wn ${w.c}">${w.txt}</span>`:''}<small>${esc(t.taskId)} · ${esc(t.category)} · ${unm(t.assignedTo)}${t.deadline?' · '+fmt(t.deadline):''}${t.givenBy?' · by '+esc(t.givenBy):''}</small></span>
    <button class="ck ${t.status=='Done'?'on':''}" onclick="toggle('${t.taskId}')">✓</button></div>`}).join('')||'<div class="mu" style="padding:16px;text-align:center">No tasks found.</div>';
   let pb='';if(pages>1){pb=`<button ${pg==1?'disabled':''} onclick="gp(${pg-1})">‹</button>`;for(let i=1;i<=pages;i++)pb+=(i==1||i==pages||Math.abs(i-pg)<=1)?`<button class="${i==pg?'on':''}" onclick="gp(${i})">${i}</button>`:Math.abs(i-pg)==2?'<span>…</span>':'';pb+=`<button ${pg==pages?'disabled':''} onclick="gp(${pg+1})">›</button>`}
   $('pager').innerHTML=(f.length?`<span class="mu pinfo">${st+1}–${Math.min(st+PAGE,f.length)} of ${f.length}</span>`:'')+pb;
@@ -122,7 +133,7 @@ function upcoming(){
   $('upI').textContent=`In Progress ${n('In Progress')}`;$('upP').textContent=`Pending ${n('Pending')}`;
   $('upI').classList.toggle('on',upSt=='In Progress');$('upP').classList.toggle('on',upSt=='Pending');
   const u=open.filter(t=>upSt?t.status==upSt:t.deadline).sort((a,b)=>(a.deadline||'9').localeCompare(b.deadline||'9')).slice(0,15);
-  $('upc').innerHTML=u.map(t=>{const w=warn(t);return `<div class="up ${w?w.c:''}" onclick="openTask('${t.taskId}')"><b>${esc(t.taskName)}</b><small>${esc(t.category)} · ${esc(t.assignedTo||'-')}<br>${fmt(t.deadline)} ${w?`<span class="wn ${w.c}">${w.txt}</span>`:''}</small></div>`}).join('')||'<div class="mu">No tasks.</div>';
+  $('upc').innerHTML=u.map(t=>{const w=warn(t);return `<div class="up ${w?w.c:''}" onclick="openTask('${t.taskId}')"><span style="float:right;margin-left:6px">${uav(t.assignedTo)}</span><b>${esc(t.taskName)}</b><small>${esc(t.category)} · ${unm(t.assignedTo)}<br>${fmt(t.deadline)} ${w?`<span class="wn ${w.c}">${w.txt}</span>`:''}</small></div>`}).join('')||'<div class="mu">No tasks.</div>';
 }
 function pickDay(k){selDay=selDay==k?'':k;render()}
 function mv(n){cm=new Date(cm.getFullYear(),cm.getMonth()+n,1);calendar()}
@@ -186,7 +197,7 @@ function repGen(){
   <div class="sum"><div><b>${n}</b><small>Total</small></div><div><b style="color:#15803d">${dn}</b><small>Completed</small></div><div><b style="color:#b45309">${c('In Progress')}</b><small>In Progress</small></div><div><b style="color:#b91c1c">${c('Pending')}</b><small>Pending</small></div><div><b style="color:#dc2626">${ov}</b><small>Overdue</small></div><div><b>${n?Math.round(dn/n*100):0}%</b><small>Completion</small></div></div>
   ${n?`<h4>By Category</h4><div class="wide"><table>${th}${grp('category')}</table></div><h4>By Manager</h4><div class="wide"><table>${th}${grp('assignedTo')}</table></div>
   <h4>Task Details</h4><div class="wide"><table><tr><th>#</th><th>Task</th><th>Category</th><th>Manager</th><th>Given By</th><th>Date</th><th>Deadline</th><th>Status</th></tr>
-  ${L.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.taskName)}</td><td>${esc(t.category)}</td><td>${esc(t.assignedTo)}</td><td>${esc(t.givenBy||'-')}</td><td>${fmt(t.date)}</td><td>${fmt(t.deadline)}</td><td class="st-${t.status.replace(/ /g,'-')}">${esc(t.status)}</td></tr>`).join('')}</table></div>`:'<p style="padding:20px;text-align:center;color:#888">No tasks found for this selection.</p>'}</div>`;
+  ${L.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.taskName)}</td><td>${esc(t.category)}</td><td>${unm(t.assignedTo)}</td><td>${esc(t.givenBy||'-')}</td><td>${fmt(t.date)}</td><td>${fmt(t.deadline)}</td><td class="st-${t.status.replace(/ /g,'-')}">${esc(t.status)}</td></tr>`).join('')}</table></div>`:'<p style="padding:20px;text-align:center;color:#888">No tasks found for this selection.</p>'}</div>`;
 }
 function repCsv(){
   const L=repList(),q=x=>`"${String(x??'').replace(/"/g,'""')}"`,t0=new Date();
